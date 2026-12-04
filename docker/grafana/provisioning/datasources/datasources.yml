@@ -1,0 +1,23 @@
+# Credentials come from the environment (.env), never from this file.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+
+  - name: Airflow metadata (read for batch status)
+    uid: airflow-db
+    type: postgres
+    access: proxy
+    url: postgres:5432
+    user: $AIRFLOW_DB_USER
+    database: airflow
+    jsonData:
+      sslmode: disable
+      postgresVersion: 1600
+    secureJsonData:
+      password: $AIRFLOW_DB_PASSWORD

@@ -1,0 +1,15 @@
+# Monitoring thresholds. These are illustrative portfolio thresholds, not
+# validated operating limits. Breaches are logged as alerts; no alert is delivered
+# to email or Slack in this project.
+
+input_drift:
+  # Max |current mean - reference mean| / reference std, per feature.
+  max_feature_z_shift: 3.0
+
+prediction_drift:
+  # Max |current mean - reference mean| of predicted RUL, in cycles.
+  max_prediction_mean_shift_cycles: 20.0
+
+data_quality:
+  # Max fraction of missing or non-finite values in the scored input.
+  max_missing_fraction: 0.0

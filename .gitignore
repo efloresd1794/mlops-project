@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.generated
+
+# Data and generated artifacts (never commit)
+# Everything under data/ is local: raw files, processed outputs, predictions,
+# reference statistics, manifests, and the synthetic drift copy.
+data/**
+!data/**/
+!data/**/.gitkeep
+reports/generated/
+mlruns/
+mlartifacts/
+mlflow.db
+
+# Docker / local services
+pgdata/
+airflow/logs/
+
+# Editor and OS
+.DS_Store
+._*
+.idea/
+.vscode/

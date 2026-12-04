@@ -1,0 +1,29 @@
+# Alert rules. Firing alerts appear at http://127.0.0.1:9090/alerts.
+# Delivery (email, Slack) is not configured; alerts are visible in Prometheus only.
+groups:
+  - name: aircraft-pm-service
+    rules:
+      - alert: AircraftPmApiDown
+        expr: up{job="aircraft-pm-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prediction API is not being scraped"
+
+      - alert: AircraftPmModelNotReady
+        expr: max(aircraft_pm_model_ready) == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prediction API has no champion model loaded"
+          description: "Readiness is 503. Check MLflow and the champion alias, then restart the api service."
+
+      - alert: AircraftPmServerErrors
+        expr: sum(rate(aircraft_pm_http_server_errors_total[5m])) > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prediction API is returning 5xx responses"

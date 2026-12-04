@@ -1,0 +1,22 @@
+# Quality gates for promoting a candidate model. Thresholds are configuration,
+# not code. Changing them changes what "passing" means, so record the change
+# in docs/decisions/ when you edit this file.
+#
+# Gates use VALIDATION metrics only. The official test split is reported for
+# information and is never used to pass or fail a candidate.
+
+absolute:
+  # Candidate validation MAE (cycles) must be at or below this value.
+  max_validation_mae_cycles: 25.0
+  # Candidate validation R² must be at or above this value.
+  min_validation_r2: 0.5
+
+relative_to_naive_baseline:
+  # Candidate MAE must beat the training-median baseline MAE by at least this
+  # fraction. Used for the first model, when no champion exists.
+  min_relative_mae_improvement: 0.25
+
+champion_comparison:
+  # When a champion exists, the candidate MAE may not exceed the champion's
+  # validation MAE by more than this many cycles.
+  max_mae_regression_cycles: 1.0

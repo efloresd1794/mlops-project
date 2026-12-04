@@ -1,0 +1,7 @@
+# macOS AppleDouble metadata from the external volume; never part of an image.
+**/._*
+**/.DS_Store
+.git
+.venv
+data
+reports
