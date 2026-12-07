@@ -30,6 +30,7 @@ import yaml
 
 from aircraft_pm.common.fileio import atomic_write_text
 from aircraft_pm.pipeline.batch import METADATA_NAME, PREDICTIONS_NAME
+from aircraft_pm.pipeline.retraining import open_request
 
 logger = logging.getLogger(__name__)
 MONITORING_CONFIG = Path("configs") / "monitoring.yaml"
@@ -288,11 +289,10 @@ def run_monitoring(
             ),
         },
     )
-    write_report(
-        report,
-        Path(settings.reports_dir)
-        / "generated"
-        / "monitoring"
-        / f"{batch_run_id}.json",
+    report_path = (
+        Path(settings.reports_dir) / "generated" / "monitoring" / f"{batch_run_id}.json"
     )
+    write_report(report, report_path)
+    # Alerts open a review request. Nothing is retrained until a person approves it.
+    open_request(Path(settings.reports_dir), batch_run_id, report.alerts, report_path)
     return report

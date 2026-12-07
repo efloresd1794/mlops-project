@@ -15,6 +15,8 @@ x-airflow-env: &airflow-env
   # Project settings used by the DAG tasks (paths are inside the container).
   PYTHONPATH: /opt/aircraft-pm/src
   AIRCRAFT_PM_DATA_DIR: /opt/aircraft-pm/data
+  # Git commit for model traceability. The containers have no .git, so make passes it in.
+  AIRCRAFT_PM_CODE_REVISION: ${AIRCRAFT_PM_CODE_REVISION:-}
   AIRCRAFT_PM_REPORTS_DIR: /opt/aircraft-pm/reports
   AIRCRAFT_PM_SEED: ${AIRCRAFT_PM_SEED:-42}
   AIRCRAFT_PM_REGISTERED_MODEL_NAME: ${AIRCRAFT_PM_REGISTERED_MODEL_NAME:-aircraft-pm-rul}
@@ -99,8 +101,11 @@ services:
     build:
       context: .
       dockerfile: services/prediction_api/Dockerfile
+    image: aircraft-pm-api:local
     environment:
       AIRCRAFT_PM_DATA_DIR: /opt/aircraft-pm/data
+      # Set by `make up` and `make api` from the built image's ID.
+      AIRCRAFT_PM_IMAGE_DIGEST: ${AIRCRAFT_PM_IMAGE_DIGEST:-unknown}
       AIRCRAFT_PM_LOG_LEVEL: ${AIRCRAFT_PM_LOG_LEVEL:-INFO}
       AIRCRAFT_PM_REGISTERED_MODEL_NAME: ${AIRCRAFT_PM_REGISTERED_MODEL_NAME:-aircraft-pm-rul}
       AIRCRAFT_PM_CHAMPION_ALIAS: ${AIRCRAFT_PM_CHAMPION_ALIAS:-champion}

@@ -25,3 +25,15 @@ def test_metrics_match_hand_calculation() -> None:
 def test_metrics_reject_non_finite() -> None:
     with pytest.raises(ValueError):
         regression_metrics(np.array([1.0, np.nan]), np.array([1.0, 2.0]))
+
+
+def test_nasa_score_penalises_late_predictions_more_than_early() -> None:
+    from aircraft_pm.models.evaluate import nasa_score_mean
+
+    truth = np.array([100.0, 100.0])
+    early = nasa_score_mean(truth, truth - 10.0)  # under-predicted by 10
+    late = nasa_score_mean(truth, truth + 10.0)  # over-predicted by 10
+    assert early == pytest.approx(np.exp(10 / 13) - 1)
+    assert late == pytest.approx(np.exp(10 / 10) - 1)
+    assert late > early
+    assert nasa_score_mean(truth, truth) == pytest.approx(0.0)

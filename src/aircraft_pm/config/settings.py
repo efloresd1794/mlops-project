@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     champion_alias: str = "champion"
     # How often the API checks the registry for a new champion version.
     champion_poll_seconds: float = Field(default=30.0, gt=0)
+    # Container image identity, set by `make up` / `make api` from the local image
+    # ID (the content digest of the built image). "unknown" outside Docker.
+    image_digest: str = Field(
+        default="unknown", validation_alias="AIRCRAFT_PM_IMAGE_DIGEST"
+    )
     mlflow_tracking_uri: str = Field(
         default="http://localhost:5000", validation_alias="MLFLOW_TRACKING_URI"
     )

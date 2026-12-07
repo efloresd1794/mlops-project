@@ -307,7 +307,9 @@ def test_service_starts_not_ready_and_recovers_when_model_appears(
             raise ChampionUnavailableError("registry not reachable yet")
         return champion
 
-    with TestClient(create_app(settings=Settings(), loader=_flaky)) as client:
+    # Inject the version lookup so the test never reaches a real MLflow server.
+    app = create_app(settings=Settings(), loader=_flaky, version_lookup=lambda _s: "1")
+    with TestClient(app) as client:
         assert client.get("/health/live").status_code == 200  # live while unready
         assert client.get("/health/ready").status_code == 503
         deadline = time.monotonic() + 5
@@ -380,3 +382,45 @@ def test_failed_switch_keeps_serving_current_model(champion: LoadedChampion) -> 
         _wait_for(lambda: loads["count"] >= 2)
         assert client.get("/health/ready").status_code == 200
         assert client.get("/api/v1/model").json()["model_version"] == "6"
+
+
+def test_short_route_aliases_match_versioned_routes(champion: LoadedChampion) -> None:
+    app = create_app(
+        settings=Settings(), loader=lambda _s: champion, version_lookup=lambda _s: "6"
+    )
+    with TestClient(app) as client:
+        _wait_for(lambda: client.get("/ready").status_code == 200)
+        assert client.get("/health").json() == {"status": "ok"}
+        assert client.get("/model-info").json() == client.get("/api/v1/model").json()
+        body = {"engine_id": 1, "observations": [_observation(1)]}
+        assert client.post("/predict", json=body).status_code == 200
+
+
+def test_model_info_reports_the_image_digest(
+    champion: LoadedChampion, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("AIRCRAFT_PM_IMAGE_DIGEST", "sha256:abc123")
+    app = create_app(
+        settings=Settings(), loader=lambda _s: champion, version_lookup=lambda _s: "6"
+    )
+    with TestClient(app) as client:
+        _wait_for(lambda: client.get("/ready").status_code == 200)
+        assert client.get("/api/v1/model").json()["image_digest"] == "sha256:abc123"
+
+
+def test_readiness_503_is_not_counted_as_a_server_error() -> None:
+    def _unavailable(_s: Settings) -> LoadedChampion:
+        raise ChampionUnavailableError("registry not reachable")
+
+    app = create_app(
+        settings=Settings(), loader=_unavailable, version_lookup=lambda _s: "6"
+    )
+    with TestClient(app) as client:
+        assert client.get("/health/ready").status_code == 503
+        text = client.get("/metrics").text
+    errors = [
+        line
+        for line in text.splitlines()
+        if line.startswith("aircraft_pm_http_server_errors_total{")
+    ]
+    assert not any('route="/health/ready"' in line for line in errors)

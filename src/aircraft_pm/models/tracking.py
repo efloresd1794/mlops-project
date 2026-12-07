@@ -13,6 +13,7 @@ import mlflow.sklearn
 from mlflow.models import infer_signature
 
 from aircraft_pm import __version__
+from aircraft_pm.common.revision import code_revision
 from aircraft_pm.config.settings import Settings
 from aircraft_pm.models.experiment import (
     MODEL_KINDS,
@@ -99,7 +100,7 @@ def train_and_register(settings: Settings, kind: str, seed: int) -> Registration
                 "preprocessing_sha256": prepared.artifact.sha256(),
                 "split_sha256": split_sha256(prepared.split.as_dict()),
                 "package_version": __version__,
-                "code_revision": "unversioned (no git repository)",
+                "code_revision": code_revision(),
             }
         )
         params: dict[str, Any] = {

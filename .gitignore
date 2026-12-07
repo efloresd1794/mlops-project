@@ -26,6 +26,7 @@ dist/
 data/**
 !data/**/
 !data/**/.gitkeep
+!data/README.md
 reports/generated/
 mlruns/
 mlartifacts/

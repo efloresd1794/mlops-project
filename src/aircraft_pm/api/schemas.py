@@ -112,6 +112,8 @@ class ModelResponse(BaseModel):
     alias: str
     training_run_id: str
     preprocessing_sha256: str
+    # Local image ID of the API container ("unknown" when not run through make).
+    image_digest: str
 
 
 class LiveResponse(BaseModel):

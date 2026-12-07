@@ -68,14 +68,18 @@ class FittedModels:
 
 
 def prepare(
-    data_dir: Path, seed: int, config: FeatureConfig | None = None
+    data_dir: Path,
+    seed: int,
+    config: FeatureConfig | None = None,
+    cap: int | None = None,
 ) -> PreparedData:
+    """Load, split, and transform. `cap` clips all targets (train, val, test)."""
     subset_dir = data_dir / "raw" / "cmapss"
     train_raw = read_cmapss_text(subset_dir / "train_FD001.txt")
     test_raw = read_cmapss_text(subset_dir / "test_FD001.txt")
     rul_labels = pd.read_csv(subset_dir / "RUL_FD001.txt", header=None).iloc[:, 0]
 
-    train_raw = add_training_rul(train_raw)
+    train_raw = add_training_rul(train_raw, cap)
     split = split_engines(train_raw["engine_id"].to_numpy(), VALIDATION_FRACTION, seed)
     train_part = train_raw[train_raw["engine_id"].isin(split.train_engines)]
     val_part = train_raw[train_raw["engine_id"].isin(split.validation_engines)]
@@ -94,6 +98,8 @@ def prepare(
         raise ValueError("RUL label count does not match test engine count")
     label_by_engine = dict(zip(engine_order, rul_labels.astype(float), strict=True))
     test_target_last = last_rows["engine_id"].map(label_by_engine).to_numpy()
+    if cap is not None:
+        test_target_last = np.minimum(test_target_last, cap)
 
     return PreparedData(
         train_features=train_features,

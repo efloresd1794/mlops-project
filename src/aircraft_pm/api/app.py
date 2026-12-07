@@ -67,6 +67,7 @@ from aircraft_pm.inference.predictor import (
 logger = logging.getLogger("aircraft_pm.api")
 API_PREFIX = "/api/v1"
 CHAMPION_RETRY_SECONDS = 15.0
+READINESS_ROUTE = "/health/ready"
 
 ChampionLoader = Callable[[Settings], LoadedChampion]
 VersionLookup = Callable[[Settings], str | None]
@@ -164,10 +165,12 @@ def _router() -> APIRouter:
     def metrics() -> Response:
         return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
+    @router.get("/health", response_model=LiveResponse, include_in_schema=False)
     @router.get("/health/live", response_model=LiveResponse)
     def live() -> LiveResponse:
         return LiveResponse(status="ok")
 
+    @router.get("/ready", include_in_schema=False)
     @router.get("/health/ready", response_model=ReadyResponse)
     def ready(request: Request) -> Response:
         champion: LoadedChampion | None = request.app.state.champion
@@ -179,6 +182,7 @@ def _router() -> APIRouter:
         body = ReadyResponse(status="ready", model_version=champion.info.model_version)
         return JSONResponse(content=body.model_dump())
 
+    @router.get("/model-info", include_in_schema=False)
     @router.get(f"{API_PREFIX}/model", response_model=ModelResponse)
     def model_info(request: Request) -> ModelResponse:
         info = _champion(request).info
@@ -188,8 +192,10 @@ def _router() -> APIRouter:
             alias=info.alias,
             training_run_id=info.training_run_id,
             preprocessing_sha256=info.preprocessing_sha256,
+            image_digest=request.app.state.image_digest,
         )
 
+    @router.post("/predict", include_in_schema=False)
     @router.post(f"{API_PREFIX}/predict", response_model=PredictionResponse)
     def predict(body: PredictRequest, request: Request) -> PredictionResponse:
         champion = _champion(request)
@@ -252,6 +258,7 @@ def create_app(
     """Build the app. `loader` is injectable so tests can avoid MLflow."""
     resolved = settings or Settings()
     configure_logging(resolved.log_level)
+    logger.info("api configured", extra={"image_digest": resolved.image_digest})
 
     stop = threading.Event()
 
@@ -329,6 +336,7 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.champion = None
+    app.state.image_digest = resolved.image_digest
 
     @app.middleware("http")
     async def request_context(request: Request, call_next: Any) -> Response:
@@ -351,7 +359,9 @@ def create_app(
                 method=request.method, route=route, status=str(status)
             ).inc()
             HTTP_LATENCY.labels(method=request.method, route=route).observe(elapsed)
-            if status >= 500:
+            # A 503 from readiness means "no model yet" by design, not a server
+            # fault, so it must not fire the server-error alert.
+            if status >= 500 and route != READINESS_ROUTE:
                 HTTP_SERVER_ERRORS.labels(route=route).inc()
             logger.info(
                 "request completed",

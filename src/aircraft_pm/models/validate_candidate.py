@@ -22,8 +22,8 @@ from mlflow.exceptions import MlflowException
 from mlflow.models import get_model_info
 from sklearn.dummy import DummyRegressor
 
-from aircraft_pm import __version__
 from aircraft_pm.common.fileio import atomic_write_text
+from aircraft_pm.common.revision import code_revision
 from aircraft_pm.config.settings import Settings
 from aircraft_pm.models.experiment import PROTOCOL_VERSION, feature_frame, prepare
 from aircraft_pm.models.gates import (
@@ -52,7 +52,7 @@ class ValidationReport:
     passed: bool = False
     failure_reasons: list[str] = field(default_factory=list)
     timestamp_utc: str = ""
-    code_revision: str = f"aircraft-pm {__version__}; unversioned (no git repository)"
+    code_revision: str = field(default_factory=code_revision)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
